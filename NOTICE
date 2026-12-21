@@ -1,0 +1,20 @@
+MiniMax-H3-Image-Ascend-A3
+Copyright 2026 laorenkui
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE),
+except for third-party upstream components noted below, which retain their
+respective original copyright notices and licenses:
+
+1. `kernels/fa4_bf16/` and `h3_opt/_native/h3_sage_v7.srcpack`:
+   - Derived from `MinghuasLab/flash-attention-npu` (BSD 3-Clause License;
+     see `kernels/fa4_bf16/LICENSE`) and Huawei CANN / CATLASS AscendC headers
+     (Copyright Huawei Technologies Co., Ltd., CANN Open Software License
+     Agreement Version 2.0).
+   - Modifications in this repository add Ascend 910C pure-BF16 non-causal FA4
+     V8 (`XHEAD + 57BAR`), Peeled FC1 `128x256` L1 A-Panel pinning, `G7_BN_PIPE`,
+     and `R118` per-head runtime Cauchy-Schwarz certificate dispatch.
+
+2. `vLLM-Omni` runtime integration (`sitecustomize.py`, `h3_opt/`):
+   - Integrates with `vllm-project/vllm-omni` (Apache License 2.0) and
+     `MiniMaxAI/MiniMax-H3-Image` (model weights are NOT distributed in this
+     repository and must be obtained separately from official sources).

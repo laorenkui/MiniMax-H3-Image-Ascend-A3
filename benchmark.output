@@ -1,0 +1,44 @@
+=== v50-PURE-BF16 Dual-Die A3 (Ascend910_9362 x 2, CANN 9.2.1, 750W TDP, 32 GiB cgroup) Verification Log ===
+
+[1] Final Frozen Tree Full Online-Order Verification (Run #2, --soak-b1 10, 100% Default start.sh, 2026-12-15)
+- Command: bash start.sh --model-dir /home/model_weights/MiniMax-H3-Image --port 18089 (0 H3_* env overrides)
+- Key active v50 optimizations:
+  * FA4-BF16 V8 TRUE XHEAD + 57BAR (H3_R117_ILV_57BAR=1, XHEAD=1, FA16=0, PRELAUNCH=3, ilvDepthOk, 0 M2 self-tests)
+  * Peeled Zero-Branch DiT FC1 128x256 L1 A-Pin (H3_V49_FC1_128_APIN=1, K_TILES==21U, H3_V50_QKV_L1_APIN=0, COALESCE=0)
+  * VAE DiT-Pool Aliasing w/ Full fa_slab + res_b_slab Nested Cleanup (H3_VAE_ALIAS_DIT_POOL=1)
+  * Qwen3-VL embed_tokens CPU Full-Mmap Bind (H3_TEXT_EMBED_CPU=1, FULL_MMAP=1 -> saved=741.9 MiB/Die HBM, 0 anon RSS)
+  * Hybrid-DP Resident Layers: res_layers=25/50 (unset H3_DP_RES_LAYERS, H3_DP_MAX_RES_LAYERS=25, H3_DP_HBM_RESERVE_GB=3.6)
+  * Version-Tracked Immutable R110 AdaLN Stats Cache (H3_V50_R110_STATS_CACHE=1, inference_mode-safe)
+- SERVER_READY in 550s | MEM_IDLE: Die0 62106/65536 MiB, Die1 61778/65536 MiB, vllm_total_rss=14.63 GiB, cgroup rss=12.72 GiB / cache=19.19 GiB / shmem=0.0 GiB / oom_kill=0
+- TEST_1K: 4.542s, size=[1024, 1024], png_bytes=3147060 PASS | MEM_AFTER_1K: Die0 62451/65536 MiB, Die1 62122/65536 MiB
+- ONLINE_ORDER_PRESOAK (10x B=1 4K): 18.323, 16.581, 16.948, 17.090, 17.114, 17.054, 18.053, 16.249, 16.931, 17.109s
+- TEST_4K_WARMUP: 16.278s, size=[4096, 4096], png_bytes=50339724 PASS | MEM_AFTER_B1: Die0 64292/65536 MiB, Die1 63963/65536 MiB
+- FAST_CONC5_15 (15x 4096x4096, concurrency=5, pure HTTP, 4+4+4+3 waves, W1 Early Shell + W4 DAO_HIDE_A2A=1):
+  * T_15 = 197.372s (13.158s/img) -> SCORE = 67.1047
+  * Telemetry: pwr_avg=744.1W, pwr_max=758.3W, energy=146.87kJ, f0=1601.1MHz, f1=1596.0MHz, temp=55-70C
+  * Live HBM Peak during Conc=5: Die0 64498/65536 MiB (1038 MiB free), Die1 64167/65536 MiB (1369 MiB free)
+  * MEM_AFTER_CONC5: Die0 64496/65536 MiB, Die1 64167/65536 MiB, cgroup rss=12.81 GiB / cache=18.91 GiB / shmem=0.14 GiB / unevictable=0.0 GiB / oom_kill=0
+  * Active policies: B4/W4 R110_POLICY synced=1 gate_ok=True mode=auto hist=(M0=21,M1=29,M2=0), B4 DECOUPLED_AP=2 swap_slot=ao res_layers=25/50 peer_slots=2, W4 DAO_HIDE_A2A=1
+  * PNG_DECODE_ALL_15_PASS: 15/15 full PIL decode exact 4096x4096 & 50,339,724 B lossless PNG
+- POST_CONC5_B1_REUSE_PASS: 16.240s, exact 50,339,724 B | MEM_AFTER_POST_B1: Die0 64496/65536 MiB, Die1 64167/65536 MiB, cgroup rss=12.84 GiB, oom_kill=0
+- V50_E2E_ALL_PASS
+
+[2] Local RTX 5070 Ti Official Chinese-CLIP ViT-L/14-336px (Run #2, OFA-Sys/chinese-clip-vit-large-patch14-336px)
+- W1-W3 (N=10): MEAN=0.387384 (MIN=0.360049, MAX=0.406310) -> gate >= 0.375: PASS
+- W4    (N=3):  MEAN=0.389212 (MIN=0.364185, MAX=0.405090) -> gate >= 0.375: PASS
+
+[3] Fresh-Build Verification (Run #1, --soak-b1 2, temp=49-72C, pre-cap H3_DP_MAX_RES_LAYERS=26 -> actual res_layers=25/50, 2026-12-15)
+- Fresh builds (CANN 9.2.1 bisheng): h3_fa4_bf16_npu 52.66s + h3_vae_qkv_npu 15.22s (TP0/TP1 self-test PASS)
+- SERVER_READY in 426s | TEST_1K: 4.727s (3147060 B) | SOAK_B1 (2x): 18.413s, 17.127s | TEST_4K_WARMUP: 16.221s
+- FAST_CONC5_15: T_15 = 197.548s (13.170s/img) -> SCORE = 67.0754
+  * Telemetry: pwr_avg=741.5W, pwr_max=758.5W, energy=146.47kJ, f0=1598.0MHz, f1=1599.7MHz, temp=49-72C
+  * Live HBM Peak: Die0 64497/65536 MiB, Die1 64167/65536 MiB | cgroup rss=12.86 GiB, oom_kill=0
+  * PNG_DECODE_ALL_15_PASS (15/15 exact 50,339,724 B) + POST_CONC5_B1_REUSE_PASS (16.254s)
+- Local RTX 5070 Ti Official Chinese-CLIP: W1-W3 MEAN=0.387915 PASS, W4 MEAN=0.387396 PASS
+
+[4] Isothermal 65-67C Dual-Die 750W 50L Microbenchmark Projection (Probe #7, v50 tree simulating v49 flags vs v50 flags, M0=50)
+- Simulated v49 config ABBA avg (57BAR=0, FC1_APIN=0, res_layers=18): B4=174.704 ms/L, W4=132.303 ms/L, W4_dyn=75.21 J/L, Local_T15_proj=202.73s
+- Final v50 config              (57BAR=1, FC1_APIN=1, res_layers=25): B4=174.359 ms/L, W4=132.080 ms/L, W4_dyn=74.86 J/L, Local_T15_proj=202.35s (-0.38s proj)
+
+[5] Real-Weight 24L 441-Tile 4K Image VAE 0-ULP Microbenchmark (Inherited from v49, identical h3_vae_qkv + W2=1/BN=16/GM=2 kernel, CANN 9.2.1)
+- V0 baseline (v48): 529.41 ms/img -> v49/v50 kernel (h3_vae_qkv + W2=1/BN=16/GM=2): 489.46 ms/img (-39.95 ms/img), 4K & 1K 0-ULP=True (max_abs=0.00e+00, cos=1.00000000)
